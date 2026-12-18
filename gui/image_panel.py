@@ -158,8 +158,8 @@ class ImagePanel(QWidget):
         sky_offset: int,
         sky_half_height: int,
     ) -> None:
-        for artist in getattr(self, '_zone_artists', []):
-            artist.remove()
+        #for artist in getattr(self, '_zone_artists', []):
+         #   artist.remove()
         self._zone_artists = []
         line_options = dict(linewidth=0.8, linestyle='--')
         for offset in (+half_height, -half_height):

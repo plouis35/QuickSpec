@@ -213,7 +213,7 @@ class Application(QMainWindow):
         slitless_actions = add_entries(slitless_menu, [
             ("3-click process",           self.cb_slitless),
         ])
-        slitless_actions[0].setShortcut(QKeySequence("Ctrl+Q"))
+        slitless_actions[0].setShortcut(QKeySequence("Ctrl+R"))
         
     def set_cursor(self, cursor: str = '') -> None:
         """

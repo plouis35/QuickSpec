@@ -50,11 +50,9 @@ def rectify_sa100(
         x0, y0, width / 2.0, height / 2.0, angle
     )
 
-    conf = Config()
-
-    half_height = conf.get_int('sa100', 'half_height') or 5
+    half_height = Config().get_int('sa100', 'half_height') or 5
     sky_offset = int(sky_y - y1)
-    sky_half_height = conf.get_int('sa100', 'sky_half_height') or 10
+    sky_half_height = Config().get_int('sa100', 'sky_half_height') or 10
     spectrum_strip, sky_strip = crop_spectrum(
         rectified,
         x0_rotated,
@@ -208,15 +206,33 @@ def rotate_point(x: float, y: float, cx: float, cy: float, angle_deg: float) -> 
 # ---------------------------------------------------------------------------
 
 def compute_dispersion(distance_mm: float, pixel_size_um: float,
+                       ) -> float:
+    """
+    Compute the linear dispersion of the SA100/200 in Å/pixel.
+    (simplified formula from Paton Hawksley documentation : cos θ ≈ 1 )
+
+    Args:
+        distance_mm:    distance réseau → capteur (mm)
+        pixel_size_um:  taille pixel (µm)
+        lines_per_mm:   traits du réseau (100 pour SA100, 200 pour SA200)
+
+    Returns:
+        float: dispersion in Å/pixel
+    """
+    lines_per_mm = Config().get_float('sa100', 'lines_per_mm') or 100.0
+
+    dispersion_AA_per_px = 10000.0 * pixel_size_um / (lines_per_mm * distance_mm)
+
+    logging.info(
+        f"SA{lines_per_mm}: dispersion = {dispersion_AA_per_px:.3f} Å/px "
+        f"(distance={distance_mm} mm, pixel={pixel_size_um} µm)"
+    )
+    return dispersion_AA_per_px   
+
+def compute_dispersion_v0(distance_mm: float, pixel_size_um: float,
                         ref_wavelength_nm: float = 550.0) -> float:
     """
     Compute the linear dispersion of the SA100/200 in Å/pixel.
-
-    dispersion (Å/px) = (pixel_size_µm x 1000) / (distance_mm x tan(arcsin(λ/d)))
-
-    Uses the grating equation in first order at a reference wavelength:
-        sin(θ) = λ / d
-        dispersion = pixel_size / (distance x cos(θ))   [same units]
 
     Args:
         distance_mm (float):     distance from SA100/200 to sensor (mm)
@@ -224,9 +240,9 @@ def compute_dispersion(distance_mm: float, pixel_size_um: float,
         ref_wavelength_nm (float): reference wavelength for linearisation (nm)
 
     Returns:
-        float: dispersion in Å/pixel (positive, increasing toward red)
+        float: dispersion in Å/pixel
     """
-    d_nm = Config().get_float('sa100', 'grating_period_nm') or 5000.0
+    d_nm = 5000.0 # SA200, 10000 for SA1000
     lambda_nm = ref_wavelength_nm
     sin_theta = lambda_nm / d_nm
     cos_theta = math.sqrt(1.0 - sin_theta ** 2)
